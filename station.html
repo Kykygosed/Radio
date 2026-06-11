@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RadioWave — Station</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#07060d;--panel:#0e0c1a;--card:#141230;--cardh:#1a1840;
+  --amber:#ffaa00;--amber2:#ff7700;--amberdim:#4a3000;--amberglow:rgba(255,170,0,0.25);
+  --green:#00ff88;--greendim:#004422;--greenglow:rgba(0,255,136,0.3);
+  --red:#ff3333;--reddim:#3a0000;--redglow:rgba(255,51,51,0.3);
+  --mil:#00ccff;--mildim:#002233;--milglow:rgba(0,200,255,0.3);
+  --border:#1e1b38;--txt:#d4cdb5;--txtdim:#5a5570;
+  --fd:'Orbitron',monospace;--fm:'Share Tech Mono',monospace;--fv:'VT323',monospace;
+}
+body{background:var(--bg);color:var(--txt);font-family:var(--fm);min-height:100vh;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.12) 2px,rgba(0,0,0,0.12) 4px);pointer-events:none;z-index:9999;}
+.noise{position:fixed;inset:0;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none;z-index:9998;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--panel);}
+::-webkit-scrollbar-thumb{background:var(--amberdim);}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--border);}
+.logo{font-family:var(--fd);font-size:20px;font-weight:900;letter-spacing:6px;color:var(--amber);text-shadow:0 0 18px var(--amberglow);text-decoration:none;display:block;}
+.logo em{color:var(--green);font-style:normal;}
+.hdr-info{font-family:var(--fd);font-size:12px;color:var(--txtdim);letter-spacing:2px;}
+.hdr-info strong{color:var(--amber);}
+.hdr-info.mil strong{color:var(--mil);}
+
+/* ── CREATE FORM ── */
+.create-wrap{min-height:calc(100vh - 65px);display:flex;align-items:center;justify-content:center;padding:40px;}
+.create-box{background:var(--panel);border:1px solid var(--border);padding:48px;max-width:500px;width:100%;position:relative;}
+.create-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);}
+.create-title{font-family:var(--fd);font-size:11px;letter-spacing:5px;color:var(--txtdim);text-transform:uppercase;margin-bottom:32px;}
+.form-group{margin-bottom:22px;}
+.form-label{display:block;font-size:9px;letter-spacing:3px;color:var(--txtdim);text-transform:uppercase;margin-bottom:8px;}
+.form-input{width:100%;background:var(--card);border:1px solid var(--border);color:var(--txt);font-family:var(--fm);font-size:14px;padding:12px 14px;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--amber);box-shadow:0 0 12px var(--amberglow);}
+.form-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;}
+.form-unit{font-size:11px;color:var(--txtdim);padding-bottom:14px;letter-spacing:2px;}
+textarea.form-input{resize:vertical;min-height:72px;}
+
+.mil-toggle{display:flex;align-items:center;gap:12px;padding:14px;background:var(--card);border:1px solid var(--border);cursor:pointer;transition:all .2s;user-select:none;}
+.mil-toggle:hover{border-color:var(--mildim);}
+.mil-toggle.on{border-color:var(--mil);box-shadow:0 0 12px var(--milglow);}
+.mil-dot{width:12px;height:12px;border-radius:50%;background:var(--txtdim);transition:all .2s;flex-shrink:0;}
+.mil-toggle.on .mil-dot{background:var(--mil);box-shadow:0 0 8px var(--milglow);}
+.mil-txt{font-size:11px;letter-spacing:2px;color:var(--txtdim);text-transform:uppercase;}
+.mil-toggle.on .mil-txt{color:var(--mil);}
+.mil-code-area{display:none;margin-top:10px;}
+.mil-code-area.show{display:block;}
+.mil-code-hint{font-size:9px;color:var(--txtdim);letter-spacing:1px;margin-top:6px;line-height:1.5;}
+
+.btn-submit{width:100%;background:transparent;border:1px solid var(--amber);color:var(--amber);font-family:var(--fd);font-size:12px;letter-spacing:4px;padding:14px;cursor:pointer;text-transform:uppercase;transition:all .25s;margin-top:8px;}
+.btn-submit:hover{background:var(--amber);color:var(--bg);box-shadow:0 0 24px var(--amberglow);}
+
+/* ── ADMIN LAYOUT ── */
+.admin-layout{display:grid;grid-template-columns:240px 1fr 280px;height:calc(100vh - 65px);}
+
+/* Left panel */
+.col-ctrl{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;gap:0;overflow-y:auto;}
+.ctrl-section{padding:14px 16px;border-bottom:1px solid var(--border);}
+.ctrl-title{font-size:9px;letter-spacing:3px;color:var(--txtdim);text-transform:uppercase;margin-bottom:10px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+.sta-name{font-family:var(--fd);font-size:14px;font-weight:700;color:var(--amber);letter-spacing:1px;}
+.sta-name.mil{color:var(--mil);}
+.sta-freq{font-family:var(--fv);font-size:28px;color:var(--amber);opacity:.8;letter-spacing:2px;}
+.sta-freq.mil{color:var(--mil);}
+.sta-desc{font-size:10px;color:var(--txtdim);line-height:1.5;margin-top:4px;}
+.mil-badge-panel{display:inline-flex;align-items:center;gap:6px;font-size:9px;letter-spacing:2px;color:var(--mil);border:1px solid var(--mildim);padding:4px 8px;margin-top:6px;}
+.code-display{font-size:9px;letter-spacing:2px;color:var(--txtdim);margin-top:4px;}
+.code-display span{color:var(--mil);font-family:var(--fd);}
+
+.status-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border:1px solid var(--border);}
+.status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.status-dot.live{background:var(--green);box-shadow:0 0 8px var(--greenglow);animation:pulse-g 1.5s infinite;}
+.status-dot.off{background:var(--reddim);}
+@keyframes pulse-g{0%,100%{box-shadow:0 0 8px var(--greenglow)}50%{box-shadow:0 0 16px var(--greenglow)}}
+.status-txt{font-size:10px;letter-spacing:2px;}
+
+.btn-ctrl{display:block;width:100%;background:transparent;border:1px solid var(--border);color:var(--txt);font-family:var(--fm);font-size:11px;letter-spacing:2px;padding:9px 12px;cursor:pointer;text-align:left;transition:all .2s;text-transform:uppercase;margin-bottom:6px;}
+.btn-ctrl:hover{border-color:var(--amber);color:var(--amber);}
+.btn-ctrl:last-child{margin-bottom:0;}
+.btn-start{border-color:var(--greendim);color:var(--green);}
+.btn-start:hover{background:rgba(0,255,136,.08);border-color:var(--green);box-shadow:0 0 12px var(--greenglow);}
+.btn-stop{border-color:var(--reddim);color:var(--red);}
+.btn-stop:hover{background:rgba(255,51,51,.08);border-color:var(--red);}
+.btn-intv{border-color:var(--amberdim);color:var(--amber);}
+.btn-intv:hover{background:rgba(255,170,0,.08);}
+.btn-intv.active{background:rgba(255,51,51,.12);border-color:var(--red);color:var(--red);animation:blink-b .8s infinite;}
+@keyframes blink-b{0%,100%{opacity:1}50%{opacity:.5}}
+.btn-ctrl:disabled{opacity:.3;cursor:not-allowed;}
+
+/* Now playing */
+.np-card{background:var(--card);border:1px solid var(--border);padding:10px;overflow:hidden;}
+.np-art{width:40px;height:40px;border-radius:3px;object-fit:cover;float:left;margin-right:9px;border:1px solid var(--border);}
+.np-tname{font-size:10px;color:var(--txt);font-family:var(--fd);letter-spacing:.5px;margin-bottom:2px;word-break:break-word;}
+.np-artist{font-size:9px;color:var(--txtdim);}
+.np-prog{height:2px;background:var(--border);margin-top:7px;clear:both;}
+.np-prog-fill{height:100%;background:var(--amber);width:0%;transition:width .8s linear;}
+.np-empty{color:var(--txtdim);font-size:10px;letter-spacing:1px;text-align:center;padding:8px 0;}
+
+/* Listeners */
+.listener-row{display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid var(--border);}
+.listener-row:last-child{border-bottom:none;}
+.listener-pseudo{font-size:11px;color:var(--txt);flex:1;letter-spacing:1px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.listener-since{font-size:9px;color:var(--txtdim);}
+.btn-kick{background:none;border:1px solid var(--amberdim);color:var(--amber);font-family:var(--fm);font-size:9px;padding:2px 6px;cursor:pointer;transition:all .15s;}
+.btn-kick:hover{border-color:var(--amber);}
+.btn-ban{background:none;border:1px solid var(--reddim);color:var(--red);font-family:var(--fm);font-size:9px;padding:2px 6px;cursor:pointer;transition:all .15s;}
+.btn-ban:hover{border-color:var(--red);background:rgba(255,51,51,.08);}
+.no-listeners{font-size:9px;color:var(--txtdim);text-align:center;padding:10px 0;letter-spacing:1px;}
+
+.footer-links{font-size:9px;color:var(--txtdim);letter-spacing:1px;line-height:1.7;padding:14px 16px;margin-top:auto;border-top:1px solid var(--border);}
+.footer-links a{color:var(--txtdim);text-decoration:none;}
+.footer-links a:hover{color:var(--amber);}
+
+/* Center schedule */
+.col-sched{display:flex;flex-direction:column;overflow:hidden;}
+.sched-hdr{padding:10px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.sched-title{font-size:9px;letter-spacing:4px;color:var(--txtdim);text-transform:uppercase;}
+.sched-legend{font-size:9px;color:var(--txtdim);}
+.sched-grid{display:grid;grid-template-columns:repeat(7,1fr);flex:1;overflow:hidden;}
+.day-col{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.day-col:last-child{border-right:none;}
+.day-head{padding:6px 6px 4px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--panel);}
+.day-label{font-family:var(--fd);font-size:9px;letter-spacing:2px;color:var(--amber);text-align:center;}
+.day-anchor{font-size:10px;color:var(--txtdim);text-align:center;cursor:pointer;padding:2px;transition:color .15s;letter-spacing:1px;}
+.day-anchor:hover{color:var(--amber);}
+.day-end{font-size:8px;letter-spacing:1px;color:var(--greendim);text-align:center;padding:4px;border-top:1px solid var(--border);margin-top:3px;}
+.day-body{flex:1;overflow-y:auto;padding:4px;}
+.track-block{background:var(--card);border:1px solid var(--border);border-left:2px solid var(--amber);padding:4px 6px;margin-bottom:3px;position:relative;}
+.tb-time{font-family:var(--fv);font-size:13px;color:var(--amber);}
+.tb-name{font-size:9px;color:var(--txt);word-break:break-word;line-height:1.3;}
+.tb-artist{font-size:8px;color:var(--txtdim);}
+.tb-dur{font-size:8px;color:var(--txtdim);}
+.tb-del{position:absolute;top:3px;right:3px;background:none;border:none;color:var(--reddim);cursor:pointer;font-size:12px;opacity:0;transition:opacity .15s;padding:0 2px;}
+.track-block:hover .tb-del{opacity:1;}
+.track-block:hover .tb-del:hover{color:var(--red);}
+.add-slot-btn{width:100%;background:transparent;border:1px dashed var(--border);color:var(--txtdim);font-size:14px;padding:5px;cursor:pointer;transition:all .2s;margin-top:2px;}
+.add-slot-btn:hover{border-color:var(--amber);color:var(--amber);}
+.no-tracks{font-size:9px;color:var(--txtdim);text-align:center;padding:10px 0;}
+
+/* Right search */
+.col-search{background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.search-hdr{padding:12px 14px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.search-title{font-size:9px;letter-spacing:4px;color:var(--txtdim);text-transform:uppercase;margin-bottom:8px;}
+.search-row{display:flex;gap:7px;}
+.search-input{flex:1;background:var(--card);border:1px solid var(--border);color:var(--txt);font-family:var(--fm);font-size:12px;padding:9px 12px;outline:none;transition:border-color .2s;}
+.search-input:focus{border-color:var(--amber);}
+.search-ind{width:28px;height:38px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--txtdim);transition:color .2s;}
+.search-ind.spin{color:var(--amber);animation:spin-ind .6s linear infinite;}
+@keyframes spin-ind{to{transform:rotate(360deg);}}
+.search-results{flex:1;overflow-y:auto;padding:6px;}
+.search-empty{color:var(--txtdim);font-size:11px;text-align:center;padding:28px 14px;letter-spacing:1px;line-height:1.9;}
+.track-result{display:flex;gap:9px;align-items:center;padding:7px;border-bottom:1px solid var(--border);transition:background .15s;}
+.track-result:hover{background:var(--cardh);}
+.tr-art{width:36px;height:36px;border-radius:2px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);}
+.tr-art-ph{width:36px;height:36px;border-radius:2px;flex-shrink:0;background:var(--card);border:1px solid var(--border);animation:skel 1.2s infinite;}
+@keyframes skel{0%,100%{opacity:.4}50%{opacity:.9}}
+.tr-info{flex:1;min-width:0;}
+.tr-name{font-size:11px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tr-artist{font-size:9px;color:var(--txtdim);}
+.tr-dur{font-size:9px;color:var(--txtdim);}
+.tr-actions{display:flex;flex-direction:column;gap:3px;flex-shrink:0;}
+.btn-prev{background:none;border:1px solid var(--border);color:var(--txtdim);font-size:10px;padding:4px 7px;cursor:pointer;font-family:var(--fm);transition:all .15s;}
+.btn-prev:hover,.btn-prev.playing{border-color:var(--amber);color:var(--amber);}
+.btn-add-track{background:var(--greendim);border:1px solid var(--greendim);color:var(--green);font-size:10px;padding:4px 7px;cursor:pointer;font-family:var(--fm);transition:all .15s;}
+.btn-add-track:hover{background:rgba(0,255,136,.15);border-color:var(--green);}
+
+/* ── MODALS ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:1000;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+
+/* Auth modal */
+.auth-box{background:var(--panel);border:1px solid var(--amberdim);padding:48px 40px;max-width:380px;width:92%;text-align:center;position:relative;}
+.auth-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);}
+.auth-logo{font-family:var(--fd);font-size:24px;font-weight:900;letter-spacing:6px;color:var(--amber);text-shadow:0 0 18px var(--amberglow);margin-bottom:4px;}
+.auth-logo em{color:var(--green);font-style:normal;}
+.auth-sub{font-size:9px;letter-spacing:4px;color:var(--txtdim);margin-bottom:28px;text-transform:uppercase;}
+.auth-freq{font-family:var(--fv);font-size:26px;color:var(--amber);margin-bottom:20px;opacity:.8;}
+.auth-hint{font-size:10px;color:var(--txtdim);letter-spacing:1px;margin-bottom:16px;line-height:1.6;}
+.auth-input{width:100%;background:var(--card);border:1px solid var(--amberdim);color:var(--amber);font-family:var(--fm);font-size:16px;letter-spacing:3px;padding:12px;text-align:center;outline:none;transition:border-color .2s;}
+.auth-input:focus{border-color:var(--amber);box-shadow:0 0 14px var(--amberglow);}
+.auth-err{color:var(--red);font-size:9px;letter-spacing:2px;min-height:18px;margin-top:6px;}
+.btn-auth{width:100%;background:transparent;border:1px solid var(--amber);color:var(--amber);font-family:var(--fd);font-size:11px;letter-spacing:4px;padding:13px;cursor:pointer;text-transform:uppercase;transition:all .25s;margin-top:14px;}
+.btn-auth:hover{background:var(--amber);color:var(--bg);box-shadow:0 0 24px var(--amberglow);}
+.btn-auth-back{display:block;margin-top:12px;font-size:9px;letter-spacing:2px;color:var(--txtdim);text-decoration:none;cursor:pointer;border:none;background:none;width:100%;}
+.btn-auth-back:hover{color:var(--amber);}
+
+/* Track modal */
+.modal{background:var(--panel);border:1px solid var(--border);padding:28px;max-width:400px;width:92%;position:relative;}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent);}
+.modal-title{font-family:var(--fd);font-size:10px;letter-spacing:4px;color:var(--green);margin-bottom:16px;text-transform:uppercase;}
+.modal-track{background:var(--card);border:1px solid var(--border);padding:10px;display:flex;gap:10px;align-items:center;margin-bottom:16px;}
+.modal-art{width:40px;height:40px;border-radius:3px;object-fit:cover;flex-shrink:0;}
+.modal-tname{font-size:12px;color:var(--txt);font-family:var(--fd);letter-spacing:.5px;}
+.modal-tartist{font-size:10px;color:var(--txtdim);margin-top:2px;}
+.modal-day-row{margin-bottom:14px;}
+.mf-label{display:block;font-size:9px;letter-spacing:2px;color:var(--txtdim);margin-bottom:6px;text-transform:uppercase;}
+.mf-select{width:100%;background:var(--card);border:1px solid var(--border);color:var(--txt);font-family:var(--fm);font-size:13px;padding:9px 8px;outline:none;}
+.mf-select:focus{border-color:var(--green);}
+.modal-actions{display:flex;gap:10px;margin-top:14px;}
+.btn-modal-ok{flex:1;background:var(--greendim);border:1px solid var(--green);color:var(--green);font-family:var(--fd);font-size:10px;letter-spacing:3px;padding:11px;cursor:pointer;text-transform:uppercase;transition:all .2s;}
+.btn-modal-ok:hover{box-shadow:0 0 16px var(--greenglow);}
+.btn-modal-cancel{padding:11px 18px;background:none;border:1px solid var(--border);color:var(--txtdim);font-family:var(--fm);font-size:11px;cursor:pointer;}
+.btn-modal-cancel:hover{border-color:var(--red);color:var(--red);}
+
+/* Anchor modal */
+.anchor-modal{background:var(--panel);border:1px solid var(--amber);padding:28px;max-width:320px;width:90%;text-align:center;position:relative;}
+.anchor-modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);}
+.anchor-title{font-family:var(--fd);font-size:10px;letter-spacing:4px;color:var(--amber);margin-bottom:8px;text-transform:uppercase;}
+.anchor-sub{font-size:10px;color:var(--txtdim);margin-bottom:20px;letter-spacing:1px;line-height:1.5;}
+.anchor-time-row{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:18px;}
+.anchor-inp{width:70px;background:var(--card);border:1px solid var(--amberdim);color:var(--amber);font-family:var(--fd);font-size:22px;padding:10px;text-align:center;outline:none;}
+.anchor-inp:focus{border-color:var(--amber);}
+.anchor-sep{font-family:var(--fd);font-size:28px;color:var(--amber);}
+.btn-anchor-ok{flex:1;background:var(--amberdim);border:1px solid var(--amber);color:var(--amber);font-family:var(--fd);font-size:10px;letter-spacing:3px;padding:11px;cursor:pointer;text-transform:uppercase;transition:all .2s;}
+.btn-anchor-ok:hover{background:var(--amber);color:var(--bg);}
+.btn-anchor-cancel{padding:11px 16px;background:none;border:1px solid var(--border);color:var(--txtdim);font-family:var(--fm);font-size:11px;cursor:pointer;}
+
+/* Kick modal */
+.mod-small{background:var(--panel);border:1px solid var(--border);padding:28px;max-width:340px;width:90%;position:relative;}
+.mod-small::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent);}
+.mod-small-title{font-family:var(--fd);font-size:10px;letter-spacing:4px;color:var(--red);margin-bottom:14px;text-transform:uppercase;}
+.mod-target{font-size:13px;color:var(--amber);font-family:var(--fd);letter-spacing:2px;margin-bottom:14px;text-align:center;}
+.reason-input{width:100%;background:var(--card);border:1px solid var(--border);color:var(--txt);font-family:var(--fm);font-size:12px;padding:10px;outline:none;transition:border-color .2s;}
+.reason-input:focus{border-color:var(--red);}
+.mod-actions{display:flex;gap:10px;margin-top:14px;}
+.btn-mod-ok{flex:1;background:var(--reddim);border:1px solid var(--red);color:var(--red);font-family:var(--fd);font-size:10px;letter-spacing:3px;padding:11px;cursor:pointer;text-transform:uppercase;transition:all .2s;}
+.btn-mod-ok:hover{background:rgba(255,51,51,.2);}
+.btn-mod-cancel{padding:11px 16px;background:none;border:1px solid var(--border);color:var(--txtdim);font-family:var(--fm);font-size:11px;cursor:pointer;}
+
+/* Device modal */
+.dev-modal{background:var(--panel);border:1px solid var(--amber);padding:28px;max-width:360px;width:90%;position:relative;}
+.dev-modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);}
+.dev-title{font-family:var(--fd);font-size:10px;letter-spacing:4px;color:var(--amber);margin-bottom:12px;text-transform:uppercase;}
+.dev-sub{font-size:10px;color:var(--txtdim);letter-spacing:1px;margin-bottom:14px;line-height:1.5;}
+.dev-select{width:100%;background:var(--card);border:1px solid var(--amberdim);color:var(--txt);font-family:var(--fm);font-size:12px;padding:10px;outline:none;margin-bottom:16px;}
+.dev-select:focus{border-color:var(--amber);}
+.dev-actions{display:flex;gap:10px;}
+.btn-dev-ok{flex:1;background:var(--amberdim);border:1px solid var(--amber);color:var(--amber);font-family:var(--fd);font-size:10px;letter-spacing:3px;padding:11px;cursor:pointer;text-transform:uppercase;transition:all .2s;}
+.btn-dev-ok:hover{background:var(--amber);color:var(--bg);}
+.btn-dev-cancel{padding:11px 16px;background:none;border:1px solid var(--border);color:var(--txtdim);font-family:var(--fm);font-size:11px;cursor:pointer;}
+.btn-dev-cancel:hover{border-color:var(--red);color:var(--red);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--panel);border:1px solid var(--green);color:var(--green);padding:11px 18px;font-size:11px;letter-spacing:2px;z-index:9000;transform:translateX(130%);transition:transform .3s;}
+.toast.show{transform:translateX(0);}
+.toast.err{border-color:var(--red);color:var(--red);}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<!-- ── AUTH MODAL ── -->
+<div class="modal-bg" id="auth-modal">
+  <div class="auth-box">
+    <div class="auth-logo">RADIO<em>WAVE</em></div>
+    <div class="auth-sub">◈ console de diffusion</div>
+    <div class="auth-freq" id="auth-freq-disp">—</div>
+    <div class="auth-hint">Entrez le mot de passe administrateur<br>pour accéder à cette console.</div>
+    <input class="auth-input" id="auth-inp" type="password" placeholder="••••••" autocomplete="off">
+    <div class="auth-err" id="auth-err"></div>
+    <button class="btn-auth" onclick="submitAuth()">▶ ACCÉDER</button>
+    <a class="btn-auth-back" href="index.html">← Retour à l'écoute</a>
+  </div>
+</div>
+
+<!-- ── HEADER ── -->
+<div class="hdr">
+  <a href="index.html" class="logo">RADIO<em>WAVE</em></a>
+  <div class="hdr-info" id="hdr-info">CONSOLE DE DIFFUSION</div>
+</div>
+
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<!-- ── ADD TRACK MODAL ── -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-title">+ Ajouter au programme</div>
+    <div class="modal-track">
+      <img class="modal-art" id="m-art" src="" alt="">
+      <div><div class="modal-tname" id="m-name"></div><div class="modal-tartist" id="m-artist"></div></div>
+    </div>
+    <div class="modal-day-row">
+      <label class="mf-label">Jour</label>
+      <select class="mf-select" id="m-day">
+        <option value="0">Dimanche</option><option value="1">Lundi</option><option value="2">Mardi</option>
+        <option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option>
+      </select>
+    </div>
+    <div style="font-size:9px;color:var(--txtdim);letter-spacing:1px;line-height:1.6;">Le morceau sera ajouté à la suite du programme de ce jour.</div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeModal()">Annuler</button>
+      <button class="btn-modal-ok" onclick="confirmAddTrack()">Programmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ANCHOR MODAL ── -->
+<div class="modal-bg" id="anchor-modal">
+  <div class="anchor-modal">
+    <div class="anchor-title">⏱ Heure de début</div>
+    <div class="anchor-sub">Définir l'heure à laquelle le programme<br>de ce jour commence.</div>
+    <div class="anchor-time-row">
+      <input class="anchor-inp" id="anch-h" type="number" min="0" max="23" value="8">
+      <span class="anchor-sep">:</span>
+      <input class="anchor-inp" id="anch-m" type="number" min="0" max="59" value="0">
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-anchor-cancel" onclick="closeAnchorModal()">Annuler</button>
+      <button class="btn-anchor-ok" onclick="confirmAnchor()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── KICK MODAL ── -->
+<div class="modal-bg" id="kick-modal">
+  <div class="mod-small">
+    <div class="mod-small-title">⚡ Expulser l'auditeur</div>
+    <div class="mod-target" id="kick-target">—</div>
+    <label class="mf-label">Raison (optionnel)</label>
+    <input class="reason-input" id="kick-reason" type="text" placeholder="Ex: comportement inapproprié" maxlength="80">
+    <div class="mod-actions">
+      <button class="btn-mod-cancel" onclick="closeKickModal()">Annuler</button>
+      <button class="btn-mod-ok" onclick="confirmKick()">EXPULSER</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── BAN MODAL ── -->
+<div class="modal-bg" id="ban-modal">
+  <div class="mod-small">
+    <div class="mod-small-title">⛔ Bannir l'auditeur</div>
+    <div class="mod-target" id="ban-target">—</div>
+    <label class="mf-label">Raison (optionnel)</label>
+    <input class="reason-input" id="ban-reason" type="text" placeholder="Ex: spam, harcèlement…" maxlength="80">
+    <div class="mod-actions">
+      <button class="btn-mod-cancel" onclick="closeBanModal()">Annuler</button>
+      <button class="btn-mod-ok" onclick="confirmBan()">BANNIR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── DEVICE MODAL ── -->
+<div class="modal-bg" id="device-modal">
+  <div class="dev-modal">
+    <div class="dev-title">🎙 Périphérique micro</div>
+    <div class="dev-sub">Choisissez le microphone à utiliser<br>pour votre intervention en direct.</div>
+    <select class="dev-select" id="dev-select"></select>
+    <div class="dev-actions">
+      <button class="btn-dev-cancel" onclick="document.getElementById('device-modal').classList.remove('open')">Annuler</button>
+      <button class="btn-dev-ok" onclick="confirmDevice()">UTILISER CE MICRO</button>
+    </div>
+  </div>
+</div>
+
+<audio id="prev-audio"></audio>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyBPq6Wfxzq02MfK69BFxHm9_FUjDGTmAcw",
+  authDomain:"kykychat-24c7f.firebaseapp.com",
+  databaseURL:"https://kykychat-24c7f-default-rtdb.firebaseio.com",
+  projectId:"kykychat-24c7f",
+  storageBucket:"kykychat-24c7f.firebasestorage.app",
+  messagingSenderId:"342562811927",
+  appId:"1:342562811927:web:0fed1e1f511c4fddcfec52"
+});
+var db=firebase.database();
+
+// ── Constantes ──
+var DAYS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+
+// ── Utils ──
+function uid(){return crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:r&0x3|0x8).toString(16);});}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmt(s){var m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+(sec<10?'0':'')+sec;}
+function pad(n){return(n<10?'0':'')+n;}
+function toast(msg,isErr){var t=document.getElementById('toast');t.textContent=msg;t.className='toast'+(isErr?' err':'');t.classList.add('show');setTimeout(function(){t.classList.remove('show');},3000);}
+
+// ── Routing ──
+var stationId=new URLSearchParams(location.search).get('id');
+var staMeta={},staDays={};
+var intvActive=false,micStream=null,bcastPCs={},listenersRef=null;
+var progInterval=null,curPlayTrack=null;
+var prevAudio=document.getElementById('prev-audio');
+var pendingTrack=null,searchResults=[],playingPrevUrl=null;
+var pendingKick=null,pendingBan=null,pendingAnchorDay=null;
+var selectedDeviceId=localStorage.getItem('rw-mic-device')||null;
+var searchAbort=null,searchToken=0;
+
+if(stationId) checkAuth(stationId);
+else initCreate();
+
+// ════════════════════════════════
+// AUTH
+// ════════════════════════════════
+function checkAuth(id){
+  // Check session auth
+  var authed=sessionStorage.getItem('rw-auth-'+id);
+  if(authed==='1'){initAdmin(id);return;}
+  // Load station meta to show freq + check if password exists
+  db.ref('stations/'+id+'/meta').once('value',function(snap){
+    var m=snap.val()||{};
+    if(!m.adminPassword){
+      // No password set (legacy station) — allow access
+      sessionStorage.setItem('rw-auth-'+id,'1');
+      initAdmin(id);return;
+    }
+    document.getElementById('auth-freq-disp').textContent=(m.name||'Station')+' — '+(m.frequency||'?')+' MHz';
+    document.getElementById('auth-modal').classList.add('open');
+    setTimeout(function(){document.getElementById('auth-inp').focus();},100);
+  });
+}
+
+function submitAuth(){
+  var entered=(document.getElementById('auth-inp').value||'').trim();
+  var err=document.getElementById('auth-err');
+  if(!entered){err.textContent='MOT DE PASSE REQUIS';return;}
+  db.ref('stations/'+stationId+'/meta/adminPassword').once('value',function(snap){
+    var correct=snap.val()||'';
+    if(entered===correct){
+      sessionStorage.setItem('rw-auth-'+stationId,'1');
+      document.getElementById('auth-modal').classList.remove('open');
+      initAdmin(stationId);
+    } else {
+      err.textContent='MOT DE PASSE INCORRECT';
+      document.getElementById('auth-inp').value='';
+      document.getElementById('auth-inp').focus();
+    }
+  });
+}
+document.getElementById('auth-inp').addEventListener('keydown',function(e){if(e.key==='Enter')submitAuth();});
+
+// ════════════════════════════════
+// CREATE MODE
+// ════════════════════════════════
+function initCreate(){
+  document.getElementById('hdr-info').textContent='NOUVELLE STATION';
+  document.getElementById('app').innerHTML=
+    '<div class="create-wrap"><div class="create-box">'
+    +'<div class="create-title">◈ Configurer votre station</div>'
+    +'<div class="form-group"><label class="form-label">Nom de la station</label>'
+    +'<input class="form-input" id="f-name" type="text" placeholder="Radio Cosmos" maxlength="40"></div>'
+    +'<div class="form-group"><label class="form-label">Description</label>'
+    +'<textarea class="form-input" id="f-desc" placeholder="Jazz, Soul et bonnes vibrations…" maxlength="120"></textarea></div>'
+    +'<div class="form-group"><label class="form-label">Fréquence</label>'
+    +'<div class="form-row"><input class="form-input" id="f-freq" type="text" placeholder="98.5"><div class="form-unit">MHz FM</div></div></div>'
+    +'<div class="form-group"><label class="form-label">Mot de passe admin</label>'
+    +'<input class="form-input" id="f-pass" type="password" placeholder="Mot de passe pour accéder à cette console" maxlength="40" autocomplete="new-password">'
+    +'<div style="font-size:9px;color:var(--txtdim);letter-spacing:1px;margin-top:6px;line-height:1.5;">Requis pour accéder à la console de diffusion. Ne l\'oubliez pas.</div></div>'
+    +'<div class="form-group"><label class="form-label">Type de fréquence</label>'
+    +'<div class="mil-toggle" id="mil-toggle" onclick="toggleMil()">'
+    +'<div class="mil-dot" id="mil-dot"></div>'
+    +'<div class="mil-txt" id="mil-txt">🛡 Fréquence classifiée (code d\'accès auditeur requis)</div>'
+    +'</div>'
+    +'<div class="mil-code-area" id="mil-code-area">'
+    +'<label class="form-label" style="margin-top:10px;">Code d\'accès auditeur</label>'
+    +'<input class="form-input" id="f-code" type="text" placeholder="Ex: ALPHA7" maxlength="20" autocomplete="off">'
+    +'<div class="mil-code-hint">Les auditeurs devront saisir ce code pour écouter.</div>'
+    +'</div></div>'
+    +'<button class="btn-submit" onclick="createStation()">◈ CRÉER LA STATION</button>'
+    +'</div></div>';
+}
+
+var isMilitary=false;
+function toggleMil(){
+  isMilitary=!isMilitary;
+  var tog=document.getElementById('mil-toggle'),area=document.getElementById('mil-code-area');
+  if(isMilitary){tog.classList.add('on');area.classList.add('show');}
+  else{tog.classList.remove('on');area.classList.remove('show');}
+}
+
+async function createStation(){
+  var name=(document.getElementById('f-name').value||'').trim();
+  var desc=(document.getElementById('f-desc').value||'').trim();
+  var freq=(document.getElementById('f-freq').value||'').trim();
+  var pass=(document.getElementById('f-pass').value||'').trim();
+  var code=isMilitary?(document.getElementById('f-code').value||'').trim():'';
+  if(!name||!freq){toast('Nom et fréquence requis',true);return;}
+  if(!pass){toast('Mot de passe admin requis',true);return;}
+  if(isMilitary&&!code){toast('Code d\'accès requis pour une fréquence classifiée',true);return;}
+  var id=uid();
+  var meta={name,description:desc,frequency:freq,isLive:true,createdAt:Date.now(),adminPassword:pass};
+  if(isMilitary){meta.isMilitary=true;meta.accessCode=code;}
+  await db.ref('stations/'+id+'/meta').set(meta);
+  sessionStorage.setItem('rw-auth-'+id,'1');
+  location.href='station.html?id='+id;
+}
+
+// ════════════════════════════════
+// ADMIN MODE
+// ════════════════════════════════
+function initAdmin(id){
+  var html='<div class="admin-layout">'
+    // LEFT
+    +'<div class="col-ctrl">'
+    +'<div class="ctrl-section">'
+    +'<div class="ctrl-title">Station</div>'
+    +'<div class="sta-name" id="a-name">—</div>'
+    +'<div class="sta-freq" id="a-freq">—</div>'
+    +'<div class="sta-desc" id="a-desc"></div>'
+    +'<div id="a-mil-badge" style="display:none"><div class="mil-badge-panel">🛡 CLASSIFIÉE</div><div class="code-display" id="a-code-disp"></div></div>'
+    +'</div>'
+    +'<div class="ctrl-section">'
+    +'<div class="ctrl-title">Statut</div>'
+    +'<div class="status-bar"><div class="status-dot off" id="a-dot"></div><div class="status-txt" id="a-status">HORS ANTENNE</div></div>'
+    +'</div>'
+    +'<div class="ctrl-section">'
+    +'<div class="ctrl-title">Contrôles</div>'
+    +'<button class="btn-ctrl btn-start" id="btn-start" onclick="setLive(true)">▶ DÉMARRER</button>'
+    +'<button class="btn-ctrl btn-stop" id="btn-stop" onclick="setLive(false)">■ ARRÊTER</button>'
+    +'</div>'
+    +'<div class="ctrl-section">'
+    +'<div class="ctrl-title">Intervention micro</div>'
+    +'<button class="btn-ctrl btn-intv" id="btn-intv" onclick="toggleIntv()">🎙 INTERVENIR EN DIRECT</button>'
+    +'<div style="font-size:9px;color:var(--txtdim);letter-spacing:1px;line-height:1.5;margin-top:4px;">Votre voix diffusée en temps réel.</div>'
+    +'</div>'
+    +'<div class="ctrl-section">'
+    +'<div class="ctrl-title">En cours</div>'
+    +'<div class="np-card" id="a-np"><div class="np-empty">Aucun programme</div></div>'
+    +'</div>'
+    +'<div class="ctrl-section" id="listeners-section">'
+    +'<div class="ctrl-title">Auditeurs connectés <span id="listener-count" style="color:var(--green);margin-left:4px;">0</span></div>'
+    +'<div id="listeners-list"><div class="no-listeners">Aucun auditeur</div></div>'
+    +'</div>'
+    +'<div class="footer-links">ID: <span style="color:var(--amber);word-break:break-all;font-size:8px;">'+id+'</span><br><a href="index.html">← Retour à l\'écoute</a></div>'
+    +'</div>'
+    // CENTER
+    +'<div class="col-sched">'
+    +'<div class="sched-hdr"><div class="sched-title">Programme — Après le précédent</div><div class="sched-legend">▷ = début · × supprimer</div></div>'
+    +'<div class="sched-grid" id="sched-grid"></div>'
+    +'</div>'
+    // RIGHT
+    +'<div class="col-search">'
+    +'<div class="search-hdr">'
+    +'<div class="search-title">Recherche — Archive.org</div>'
+    +'<div class="search-row">'
+    +'<input class="search-input" id="s-input" type="text" placeholder="Artiste, titre, genre…" autocomplete="off" spellcheck="false">'
+    +'<div class="search-ind" id="search-ind">◈</div>'
+    +'</div></div>'
+    +'<div class="search-results" id="search-results">'
+    +'<div class="search-empty">Recherchez un titre.<br><span style="color:var(--amberdim);">Archive.org — musique libre.</span><br><br>▶ Préécoutez avant d\'ajouter.</div>'
+    +'</div></div>'
+    +'</div>';
+
+  document.getElementById('app').innerHTML=html;
+
+  // Search input
+  (function(){
+    var inp=document.getElementById('s-input'),debTimer=null;
+    inp.addEventListener('input',function(){
+      clearTimeout(debTimer);
+      var q=inp.value.trim();
+      if(!q){document.getElementById('search-results').innerHTML='<div class="search-empty">Tapez pour chercher…</div>';document.getElementById('search-ind').className='search-ind';return;}
+      document.getElementById('search-ind').className='search-ind spin';
+      debTimer=setTimeout(function(){doSearch(q);},320);
+    });
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter'){clearTimeout(debTimer);doSearch(inp.value.trim());}});
+  })();
+
+  // Subscribe to station data
+  db.ref('stations/'+id).on('value',function(snap){
+    var d=snap.val();
+    if(!d)return;
+    staMeta=d.meta||{};
+    staDays=d.days||{};
+    var isMil=!!staMeta.isMilitary;
+    var hi=document.getElementById('hdr-info');
+    hi.innerHTML='CONSOLE — <strong>'+esc(staMeta.name||'')+'</strong>';
+    hi.className='hdr-info'+(isMil?' mil':'');
+    updateAdminUI(d);
+    renderSchedule(staDays);
+    updateNowPlaying(staDays);
+  });
+
+  // Subscribe to presence (auditeurs)
+  db.ref('stations/'+id+'/presence').on('value',function(snap){
+    renderListeners(snap.val()||{});
+  });
+
+  setInterval(function(){updateNowPlaying(staDays);},5000);
+  if(progInterval)clearInterval(progInterval);
+  progInterval=setInterval(updateProgDisplay,900);
+  db.ref('stations/'+id+'/intervention/isActive').onDisconnect().set(false);
+}
+
+function updateAdminUI(data){
+  var m=data.meta||{},intv=data.intervention||{},isMil=!!m.isMilitary;
+  var nameEl=document.getElementById('a-name'),freqEl=document.getElementById('a-freq');
+  nameEl.textContent=m.name||'—';nameEl.className='sta-name'+(isMil?' mil':'');
+  freqEl.textContent=(m.frequency||'?')+' MHz';freqEl.className='sta-freq'+(isMil?' mil':'');
+  document.getElementById('a-desc').textContent=m.description||'';
+  var milB=document.getElementById('a-mil-badge');
+  if(isMil){milB.style.display='block';document.getElementById('a-code-disp').innerHTML='Code auditeur: <span>'+esc(m.accessCode||'—')+'</span>';}
+  else milB.style.display='none';
+  var live=!!m.isLive;
+  document.getElementById('a-dot').className='status-dot '+(live?'live':'off');
+  document.getElementById('a-status').textContent=live?'ON AIR — EN DIFFUSION':'HORS ANTENNE';
+  document.getElementById('btn-start').disabled=live;
+  document.getElementById('btn-stop').disabled=!live;
+  var iBtn=document.getElementById('btn-intv');
+  if(intv.isActive){iBtn.classList.add('active');iBtn.textContent='⬛ ARRÊTER L\'INTERVENTION';}
+  else{iBtn.classList.remove('active');iBtn.textContent='🎙 INTERVENIR EN DIRECT';if(intvActive)cleanIntv();}
+}
+
+async function setLive(v){
+  await db.ref('stations/'+stationId+'/meta/isLive').set(v);
+  toast(v?'Station démarrée !':'Station arrêtée.');
+}
+
+// ════════════════════════════════
+// SCHEDULE (nouveau format)
+// ════════════════════════════════
+function getDayProgram(dayData){
+  if(!dayData)return[];
+  var tracks=Object.entries(dayData.tracks||{}).map(function(e){return Object.assign({},e[1],{_tid:e[0]});})
+    .sort(function(a,b){return(a.order||0)-(b.order||0);});
+  var cursor=(dayData.anchorHour||0)*3600+(dayData.anchorMinute||0)*60;
+  return tracks.map(function(t){var s=cursor;cursor+=t.duration||180;return Object.assign({},t,{calcStart:s,calcEnd:cursor});});
+}
+
+function renderSchedule(days){
+  var grid=document.getElementById('sched-grid');
+  if(!grid)return;
+  var html='';
+  for(var di=0;di<7;di++){
+    var dayData=days[di]||{};
+    var program=getDayProgram(dayData);
+    var anchorH=dayData.anchorHour||0,anchorM=dayData.anchorMinute||0;
+    var blocks=program.map(function(t){
+      var sh=Math.floor(t.calcStart/3600),sm=Math.floor((t.calcStart%3600)/60);
+      return '<div class="track-block">'
+        +'<div class="tb-time">'+pad(sh)+':'+pad(sm)+'</div>'
+        +'<div class="tb-name">'+esc(t.trackName||'Titre')+'</div>'
+        +'<div class="tb-artist">'+esc(t.artistName||'')+'</div>'
+        +'<div class="tb-dur">'+fmt(t.duration||180)+'</div>'
+        +'<button class="tb-del" onclick="removeTrack('+di+',\''+t._tid+'\')" title="Supprimer">×</button>'
+        +'</div>';
+    }).join('');
+    // Fin du programme
+    var endStr='';
+    if(program.length){
+      var last=program[program.length-1];
+      var eh=Math.floor(last.calcEnd/3600),em=Math.floor((last.calcEnd%3600)/60);
+      endStr='<div class="day-end">FIN '+pad(eh)+':'+pad(em)+'</div>';
+    }
+    html+='<div class="day-col">'
+      +'<div class="day-head">'
+      +'<div class="day-label">'+DAYS[di].slice(0,3).toUpperCase()+'</div>'
+      +'<div class="day-anchor" onclick="openAnchorModal('+di+','+anchorH+','+anchorM+')" title="Modifier heure de début">▷'+pad(anchorH)+':'+pad(anchorM)+'</div>'
+      +'</div>'
+      +'<div class="day-body">'
+      +(program.length?blocks:'<div class="no-tracks">—</div>')
+      +endStr
+      +'<button class="add-slot-btn" onclick="openModalDay('+di+')">+</button>'
+      +'</div></div>';
+  }
+  grid.innerHTML=html;
+}
+
+function removeTrack(dayIdx,tid){
+  db.ref('stations/'+stationId+'/days/'+dayIdx+'/tracks/'+tid).remove();
+  toast('Morceau supprimé.');
+}
+
+// Anchor modal
+function openAnchorModal(dayIdx,h,m){
+  pendingAnchorDay=dayIdx;
+  document.getElementById('anch-h').value=h;
+  document.getElementById('anch-m').value=m;
+  document.getElementById('anchor-modal').classList.add('open');
+  setTimeout(function(){document.getElementById('anch-h').focus();},100);
+}
+function closeAnchorModal(){document.getElementById('anchor-modal').classList.remove('open');pendingAnchorDay=null;}
+function confirmAnchor(){
+  if(pendingAnchorDay===null){closeAnchorModal();return;}
+  var h=Math.max(0,Math.min(23,parseInt(document.getElementById('anch-h').value)||0));
+  var m=Math.max(0,Math.min(59,parseInt(document.getElementById('anch-m').value)||0));
+  db.ref('stations/'+stationId+'/days/'+pendingAnchorDay).update({anchorHour:h,anchorMinute:m});
+  toast('Heure de début mise à jour.');
+  closeAnchorModal();
+}
+document.getElementById('anchor-modal').addEventListener('click',function(e){if(e.target===this)closeAnchorModal();});
+
+// Now playing (admin sidebar)
+function getCurTrackFromDays(days){
+  var n=new Date(),di=n.getDay(),sec=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
+  var prog=getDayProgram(days[di]);
+  for(var i=0;i<prog.length;i++){if(sec>=prog[i].calcStart&&sec<prog[i].calcEnd)return Object.assign({},prog[i],{off:sec-prog[i].calcStart});}
+  return null;
+}
+
+function updateNowPlaying(days){
+  var track=getCurTrackFromDays(days);
+  var np=document.getElementById('a-np');
+  if(!np)return;
+  if(!track||!staMeta.isLive){np.innerHTML='<div class="np-empty">Aucun programme actif</div>';curPlayTrack=null;return;}
+  curPlayTrack=track;
+  var art=track.artworkUrl?'<img class="np-art" src="'+esc(track.artworkUrl)+'" alt="">':'';
+  np.innerHTML=art+'<div class="np-tname">'+esc(track.trackName||'Titre')+'</div>'
+    +'<div class="np-artist">'+esc(track.artistName||'')+'</div>'
+    +'<div class="np-prog"><div class="np-prog-fill" id="np-fill"></div></div>';
+}
+function updateProgDisplay(){
+  var fill=document.getElementById('np-fill');
+  if(!fill||!curPlayTrack)return;
+  var n=new Date(),sec=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
+  var pct=Math.min(100,((sec-curPlayTrack.calcStart)/((curPlayTrack.duration)||30))*100);
+  fill.style.width=pct+'%';
+}
+
+// ════════════════════════════════
+// LISTENERS (auditeurs)
+// ════════════════════════════════
+function renderListeners(presence){
+  var entries=Object.entries(presence);
+  document.getElementById('listener-count').textContent=entries.length;
+  var list=document.getElementById('listeners-list');
+  if(!entries.length){list.innerHTML='<div class="no-listeners">Aucun auditeur</div>';return;}
+  list.innerHTML=entries.map(function(e){
+    var lid=e[0],p=e[1];
+    var since=p.joinedAt?new Date(p.joinedAt).toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'}):'?';
+    return '<div class="listener-row">'
+      +'<div><div class="listener-pseudo">'+esc(p.pseudo||'?')+'</div>'
+      +'<div class="listener-since">depuis '+since+'</div></div>'
+      +'<button class="btn-kick" onclick="openKickModal(\''+esc(lid)+'\',\''+esc(p.pseudo||'')+'\')">kick</button>'
+      +'<button class="btn-ban" onclick="openBanModal(\''+esc(lid)+'\',\''+esc(p.pseudo||'')+'\')">ban</button>'
+      +'</div>';
+  }).join('');
+}
+
+function openKickModal(lid,pseudo){
+  pendingKick={lid,pseudo};
+  document.getElementById('kick-target').textContent=pseudo||lid;
+  document.getElementById('kick-reason').value='';
+  document.getElementById('kick-modal').classList.add('open');
+  setTimeout(function(){document.getElementById('kick-reason').focus();},100);
+}
+function closeKickModal(){document.getElementById('kick-modal').classList.remove('open');pendingKick=null;}
+function confirmKick(){
+  if(!pendingKick){closeKickModal();return;}
+  var reason=(document.getElementById('kick-reason').value||'').trim()||'Expulsé par le modérateur.';
+  db.ref('stations/'+stationId+'/kicked/'+pendingKick.lid).set({reason,at:Date.now()});
+  db.ref('stations/'+stationId+'/presence/'+pendingKick.lid).remove();
+  setTimeout(function(){db.ref('stations/'+stationId+'/kicked/'+pendingKick.lid).remove();},5000);
+  toast('Auditeur expulsé.');
+  closeKickModal();
+}
+document.getElementById('kick-modal').addEventListener('click',function(e){if(e.target===this)closeKickModal();});
+
+function openBanModal(lid,pseudo){
+  pendingBan={lid,pseudo};
+  document.getElementById('ban-target').textContent=pseudo||lid;
+  document.getElementById('ban-reason').value='';
+  document.getElementById('ban-modal').classList.add('open');
+  setTimeout(function(){document.getElementById('ban-reason').focus();},100);
+}
+function closeBanModal(){document.getElementById('ban-modal').classList.remove('open');pendingBan=null;}
+function confirmBan(){
+  if(!pendingBan){closeBanModal();return;}
+  var reason=(document.getElementById('ban-reason').value||'').trim()||'Banni par le modérateur.';
+  var key=(pendingBan.pseudo||'').toLowerCase();
+  if(key)db.ref('stations/'+stationId+'/banned/'+key).set({pseudo:pendingBan.pseudo,reason,bannedAt:Date.now()});
+  // Kick aussi
+  db.ref('stations/'+stationId+'/kicked/'+pendingBan.lid).set({reason,at:Date.now()});
+  db.ref('stations/'+stationId+'/presence/'+pendingBan.lid).remove();
+  setTimeout(function(){if(pendingBan)db.ref('stations/'+stationId+'/kicked/'+pendingBan.lid).remove();},5000);
+  toast('Auditeur banni et expulsé.');
+  closeBanModal();
+}
+document.getElementById('ban-modal').addEventListener('click',function(e){if(e.target===this)closeBanModal();});
+
+// ════════════════════════════════
+// MUSIC SEARCH (Archive.org)
+// ════════════════════════════════
+function doSearch(q){
+  if(!q)return;
+  searchToken++;var myToken=searchToken;
+  if(searchAbort)try{searchAbort.abort();}catch(e){}
+  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+  searchAbort=ctrl;
+  var res=document.getElementById('search-results'),ind=document.getElementById('search-ind');
+  if(ind)ind.className='search-ind spin';
+  res.innerHTML='<div class="search-empty">Recherche en cours…</div>';
+  searchResults=[];
+  var url='https://archive.org/advancedsearch.php?'
+    +'q=mediatype:(audio)+AND+(title:('+encodeURIComponent(q)+')+OR+creator:('+encodeURIComponent(q)+'))'
+    +'&fl[]=identifier,title,creator&sort[]=downloads+desc&rows=20&output=json';
+  var opts=ctrl?{signal:ctrl.signal}:{};
+  fetch(url,opts).then(function(r){return r.json();}).then(function(data){
+    if(myToken!==searchToken)return;
+    var docs=(data.response&&data.response.docs)||[];
+    if(!docs.length){
+      if(ind)ind.className='search-ind';
+      res.innerHTML='<div class="search-empty">Aucun résultat pour «'+esc(q)+'»</div>';return;
+    }
+    res.innerHTML='';
+    docs.forEach(function(doc,i){
+      res.innerHTML+='<div class="track-result" id="tr-sk-'+i+'">'
+        +'<div class="tr-art-ph"></div>'
+        +'<div class="tr-info"><div class="tr-name" style="color:var(--txtdim)">'+esc(doc.title||doc.identifier)+'</div>'
+        +'<div class="tr-artist" style="color:var(--txtdim)">'+esc(doc.creator||'…')+'</div>'
+        +'<div class="tr-dur">⏳</div></div>'
+        +'<div class="tr-actions"><button class="btn-prev" disabled>▶</button><button class="btn-add-track" disabled>+</button></div></div>';
+    });
+    if(ind)ind.className='search-ind';
+    var queue=docs.slice(),active=0;
+    function next(){
+      if(!queue.length||active>=5)return;
+      active++;
+      var doc=queue.shift(),idx=docs.indexOf(doc);
+      fetch('https://archive.org/metadata/'+doc.identifier).then(function(r){return r.json();}).then(function(meta){
+        if(myToken!==searchToken){active--;next();return;}
+        var files=meta.files||[];
+        var audio=files.find(function(f){return/\.mp3$/i.test(f.name);})||files.find(function(f){return/\.(ogg|m4a|flac|wav|opus)$/i.test(f.name);});
+        if(!audio){active--;next();return;}
+        var audioUrl='https://archive.org/download/'+doc.identifier+'/'+audio.name;
+        var title=audio.title||meta.metadata&&meta.metadata.title||doc.title||doc.identifier;
+        var artist=(meta.metadata&&(meta.metadata.creator||meta.metadata.artist))||doc.creator||'Archive.org';
+        var dur=parseFloat(audio.length)||0;
+        var art='https://archive.org/services/img/'+doc.identifier;
+        var track={name:title,artist_name:artist,audio:audioUrl,image:art,duration:Math.round(dur)||180,identifier:doc.identifier};
+        var ri=searchResults.length;searchResults.push(track);
+        var skel=document.getElementById('tr-sk-'+idx);
+        if(skel){
+          var playing=playingPrevUrl&&playingPrevUrl===audioUrl&&!prevAudio.paused;
+          skel.id='tr-lv-'+idx;skel.className='track-result';
+          skel.innerHTML='<img class="tr-art" src="'+esc(art)+'" alt="" onerror="this.style.display=\'none\'">'
+            +'<div class="tr-info"><div class="tr-name">'+esc(title)+'</div>'
+            +'<div class="tr-artist">'+esc(artist)+'</div>'
+            +'<div class="tr-dur">'+(dur?fmt(dur):'?')+' <span style="color:var(--greendim);font-size:8px;border:1px solid var(--greendim);padding:1px 3px;margin-left:2px">LIBRE</span></div></div>'
+            +'<div class="tr-actions">'
+            +'<button class="btn-prev'+(playing?' playing':'')+'" onclick="previewTrack('+ri+')">'+(playing?'■':'▶')+'</button>'
+            +'<button class="btn-add-track" onclick="openModalWithTrack('+ri+')">+</button>'
+            +'</div>';
+        }
+      }).catch(function(){}).finally(function(){active--;next();});
+      setTimeout(next,0);
+    }
+    next();next();next();next();next();
+  }).catch(function(e){
+    if(e&&e.name==='AbortError')return;
+    if(ind)ind.className='search-ind';
+    res.innerHTML='<div class="search-empty" style="color:var(--red)">Erreur réseau.</div>';
+  });
+}
+
+function previewTrack(i){
+  var t=searchResults[i];if(!t||!t.audio)return;
+  var url=t.audio;
+  if(playingPrevUrl===url&&!prevAudio.paused){prevAudio.pause();playingPrevUrl=null;document.querySelectorAll('.btn-prev').forEach(function(b){b.classList.remove('playing');});return;}
+  prevAudio.src=url;prevAudio.play().catch(function(){});playingPrevUrl=url;
+  document.querySelectorAll('.btn-prev').forEach(function(b,bi){b.classList.toggle('playing',bi===i);});
+}
+prevAudio.addEventListener('ended',function(){playingPrevUrl=null;document.querySelectorAll('.btn-prev').forEach(function(b){b.classList.remove('playing');});});
+
+// ── Add Track Modal ──
+function openModalDay(day){
+  if(!pendingTrack){toast('Sélectionnez d\'abord un morceau →',true);return;}
+  document.getElementById('m-day').value=day;
+  document.getElementById('modal').classList.add('open');
+}
+function openModalWithTrack(i){
+  var t=searchResults[i];if(!t)return;
+  pendingTrack=t;
+  document.getElementById('m-art').src=t.image||'';
+  document.getElementById('m-name').textContent=t.name||'';
+  document.getElementById('m-artist').textContent=t.artist_name||'';
+  document.getElementById('m-day').value=new Date().getDay();
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function confirmAddTrack(){
+  if(!pendingTrack){closeModal();return;}
+  var day=parseInt(document.getElementById('m-day').value);
+  var dayData=staDays[day]||{};
+  var existing=dayData.tracks||{};
+  var maxOrder=Object.values(existing).reduce(function(mx,t){return Math.max(mx,t.order||0);},-1);
+  var slot={
+    order:maxOrder+1,
+    trackName:pendingTrack.name||'Titre inconnu',
+    artistName:pendingTrack.artist_name||'',
+    previewUrl:pendingTrack.audio||'',
+    artworkUrl:pendingTrack.image||'',
+    duration:parseInt(pendingTrack.duration)||180
+  };
+  db.ref('stations/'+stationId+'/days/'+day+'/tracks/'+uid()).set(slot);
+  toast('✓ "'+slot.trackName+'" — '+DAYS[day]);
+  closeModal();pendingTrack=null;
+}
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+// ════════════════════════════════
+// INTERVENTION + DEVICE PICKER
+// ════════════════════════════════
+function toggleIntv(){if(intvActive)stopIntv();else startIntv();}
+
+async function startIntv(){
+  if(!staMeta.isLive){toast('Démarrez la station d\'abord !',true);return;}
+  try{
+    // Demande permission puis liste les périphériques
+    await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    var devices=await navigator.mediaDevices.enumerateDevices();
+    var inputs=devices.filter(function(d){return d.kind==='audioinput';});
+    if(inputs.length>1){
+      // Afficher le sélecteur
+      var sel=document.getElementById('dev-select');
+      sel.innerHTML=inputs.map(function(d,i){
+        return '<option value="'+esc(d.deviceId)+'"'+(d.deviceId===selectedDeviceId?' selected':'')+'>'+esc(d.label||'Microphone '+(i+1))+'</option>';
+      }).join('');
+      document.getElementById('device-modal').classList.add('open');
+    } else {
+      doStartIntv(inputs.length?inputs[0].deviceId:null);
+    }
+  }catch(e){toast('Microphone inaccessible: '+e.message,true);}
+}
+
+function confirmDevice(){
+  var deviceId=document.getElementById('dev-select').value;
+  selectedDeviceId=deviceId;
+  localStorage.setItem('rw-mic-device',deviceId);
+  document.getElementById('device-modal').classList.remove('open');
+  doStartIntv(deviceId);
+}
+
+function doStartIntv(deviceId){
+  var constraints={audio:deviceId?{deviceId:{exact:deviceId}}:true,video:false};
+  navigator.mediaDevices.getUserMedia(constraints).then(function(stream){
+    micStream=stream;intvActive=true;
+    db.ref('stations/'+stationId+'/intervention').set({isActive:true,startedAt:Date.now()});
+    db.ref('stations/'+stationId+'/intervention/isActive').onDisconnect().set(false);
+    listenersRef=db.ref('stations/'+stationId+'/rtc/listeners');
+    listenersRef.on('child_added',function(snap){var lid=snap.key;if(bcastPCs[lid])return;connectListener(lid);});
+    listenersRef.on('child_removed',function(snap){var lid=snap.key;if(bcastPCs[lid]){bcastPCs[lid].close();delete bcastPCs[lid];}});
+    toast('🎙 Intervention démarrée !');
+  }).catch(function(e){toast('Microphone inaccessible: '+e.message,true);});
+}
+
+function connectListener(lid){
+  var lref=db.ref('stations/'+stationId+'/rtc/listeners/'+lid);
+  var pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  bcastPCs[lid]=pc;
+  micStream.getTracks().forEach(function(t){pc.addTrack(t,micStream);});
+  pc.onicecandidate=function(ev){if(ev.candidate)lref.child('broadcasterIce').push(JSON.stringify(ev.candidate));};
+  lref.child('listenerIce').on('child_added',function(s){if(pc.remoteDescription&&s.val())pc.addIceCandidate(new RTCIceCandidate(JSON.parse(s.val()))).catch(function(){});});
+  pc.createOffer().then(function(offer){return pc.setLocalDescription(offer).then(function(){return lref.child('offer').set(JSON.stringify(offer));});}).then(function(){
+    lref.child('answer').on('value',function(s){if(!s.val()||pc.remoteDescription)return;pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(s.val()))).catch(function(){});});
+  }).catch(function(){});
+}
+
+function stopIntv(){
+  Object.keys(bcastPCs).forEach(function(k){bcastPCs[k].close();});
+  bcastPCs={};
+  if(micStream){micStream.getTracks().forEach(function(t){t.stop();});micStream=null;}
+  if(listenersRef){listenersRef.off();listenersRef=null;}
+  db.ref('stations/'+stationId+'/rtc/listeners').remove();
+  db.ref('stations/'+stationId+'/intervention').update({isActive:false});
+  intvActive=false;toast('Intervention terminée. Programme repris.');
+}
+
+function cleanIntv(){
+  Object.keys(bcastPCs).forEach(function(k){bcastPCs[k].close();});bcastPCs={};
+  if(micStream){micStream.getTracks().forEach(function(t){t.stop();});micStream=null;}
+  if(listenersRef){listenersRef.off();listenersRef=null;}intvActive=false;
+}
+
+window.addEventListener('beforeunload',function(){
+  if(intvActive){db.ref('stations/'+stationId+'/intervention/isActive').set(false);db.ref('stations/'+stationId+'/rtc/listeners').remove();cleanIntv();}
+});
+</script>
+</body>
+</html>
